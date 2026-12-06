@@ -2,9 +2,16 @@
 
 Kleine dockerisierte Weboberfläche für eine private Root-CA, eine Intermediate-CA und TLS-Serverzertifikate für private IPv4-Adressen.
 
-## Bauen
+## Image bauen
 ```
 docker build . -t simple_pki_manager:v0.0.0
+```
+
+## Alternativ: Image herunterladen
+```
+docker pull ghcr.io/creadesk/simple_pki_manager:latest
+    oder:
+docker pull codeberg.org/creadesk/simple_pki_manager:latest
 ```
 
 ## Start
