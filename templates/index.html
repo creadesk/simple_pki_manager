@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Private PKI Manager</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="eyebrow">SELF-HOSTED · PRIVATE NETWORK</div>
+    <h1>Private PKI <span>Manager</span></h1>
+    <p>Eigene Zertifizierungsstelle aufbauen und TLS-Zertifikate für private IPv4-Adressen ausstellen.</p>
+  </div>
+</header>
+<main class="wrap">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}<section class="messages">{% for category, message in messages %}<div class="notice {{ category }}">{{ message }}</div>{% endfor %}</section>{% endif %}
+  {% endwith %}
+
+  <section class="status card">
+    <div>
+      <div class="eyebrow">STATUS DER PKI</div>
+      <h2>{% if ready %}Zertifizierungsstelle bereit{% else %}Noch nicht eingerichtet{% endif %}</h2>
+      <p>{% if ready %}Root CA und Intermediate CA sind vorhanden. Du kannst Zertifikate ausstellen.{% else %}Im ersten Schritt wird eine Root CA und eine untergeordnete Intermediate CA erzeugt.{% endif %}</p>
+    </div>
+    <div class="status-side">
+      <span class="pill {{ 'green' if ready else 'gray' }}">{{ '● Bereit' if ready else '● Nicht eingerichtet' }}</span>
+      {% if not ready %}
+      <form method="post" action="{{ url_for('setup') }}" onsubmit="return confirm('Root- und Intermediate-CA jetzt erzeugen? Die privaten CA-Schlüssel werden dauerhaft im Docker-Volume gespeichert.');">
+        <button class="primary" type="submit">PKI jetzt aufbauen <span>→</span></button>
+      </form>
+      {% else %}
+      <a class="button secondary" href="{{ url_for('download_root') }}">Root-CA herunterladen ↓</a>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card issue">
+    <div class="section-head"><div><div class="eyebrow">SCHRITT 2 · ZERTIFIKAT</div><h2>SSL-Zertifikat ausstellen</h2></div><span class="step">02</span></div>
+    <p>Gib die private IPv4-Adresse des Servers ein. Das Zertifikat enthält die Adresse als <code>subjectAltName</code> (IP) und ist für TLS-Serverauthentifizierung vorgesehen.</p>
+    <form method="post" action="{{ url_for('issue') }}" class="issue-form">
+      <label for="ip">Private IPv4-Adresse</label>
+      <div class="input-row">
+        <input id="ip" name="ip" type="text" inputmode="decimal" placeholder="z. B. 192.168.1.20" required {% if not ready %}disabled{% endif %}>
+        <button class="primary" type="submit" {% if not ready %}disabled{% endif %}>Zertifikat erstellen <span>→</span></button>
+      </div>
+      <small>Erlaubt: RFC1918-Netze 10.0.0.0/8, 172.16.0.0/12 und 192.168.0.0/16.</small>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="section-head"><div><div class="eyebrow">ÜBERSICHT</div><h2>Ausgestellte Zertifikate</h2></div><span class="count">{{ items|length }}</span></div>
+    {% if items %}
+    <div class="table-wrap"><table><thead><tr><th>IP-Adresse</th><th>Erstellt (UTC)</th><th></th></tr></thead><tbody>
+    {% for item in items %}<tr><td><code>{{ item.ip }}</code></td><td>{{ item.created }}</td><td><a class="download" href="{{ url_for('download_bundle', ip_folder=item.folder.parent.name, stamp=item.id) }}">Bundle herunterladen ↓</a></td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="empty">Noch keine Zertifikate ausgestellt.</div>{% endif %}
+  </section>
+
+  <section class="warning">
+    <strong>Wichtiger Sicherheitshinweis</strong>
+    <p>Diese Anwendung ist ein bewusst schlanker Experiment-Prototyp ohne Login. Betreibe sie nur in einem vertrauenswürdigen Netz und veröffentliche sie niemals direkt im Internet. Wer Zugriff auf die Weboberfläche hat, kann Zertifikate ausstellen und private Server-Schlüssel herunterladen. Das Docker-Volume enthält die hochsensiblen CA-Privatschlüssel — sichere es regelmäßig und schütze Backups. Den Root-CA-Zertifikatsdatei musst du auf den Clients als vertrauenswürdige Stammzertifizierungsstelle importieren.</p>
+  </section>
+  <footer>Private PKI Manager · Daten bleiben im persistenten Container-Volume</footer>
+</main>
+</body>
+</html>
